@@ -1,0 +1,3351 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack Pro | Student Attendance</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            /* --- Color Palette --- */
+            --primary: #4F46E5;
+            --primary-dark: #4338ca;
+            --primary-light: #818CF8;
+            --primary-gradient: linear-gradient(135deg, #4F46E5 0%, #818CF8 100%);
+
+            --success: #10b981;
+            --success-light: #34d399;
+            --danger: #ef4444;
+            --danger-light: #f87171;
+            --warning: #f59e0b;
+            --warning-light: #fbbf24;
+
+            /* --- Light Mode Base --- */
+            --bg-body: #F8FAFC;
+            --bg-gradient-start: #F8FAFC;
+            --bg-gradient-mid: #E0E7FF;
+            --bg-gradient-end: #DBEAFE;
+
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --text-light: #94a3b8;
+
+            /* --- Glassmorphism --- */
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+
+            /* Depth Levels */
+            --blur-lvl-1: 12px;
+            --blur-lvl-2: 20px;
+            --blur-lvl-3: 8px;
+
+            --card-bg: rgba(255, 255, 255, 0.5);
+            --card-hover: rgba(255, 255, 255, 0.8);
+            --input-bg: rgba(255, 255, 255, 0.5);
+
+            --sidebar-width: 260px;
+            /* Expanded Width */
+            --sidebar-collapsed-width: 70px;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Mode Colors */
+            --bg-body: #0F172A;
+            --bg-gradient-start: #0F172A;
+            --bg-gradient-mid: #1E1B4B;
+            --bg-gradient-end: #1E293B;
+
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-light: #475569;
+
+            --glass-bg: rgba(30, 41, 59, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --card-hover: rgba(30, 41, 59, 0.6);
+            --input-bg: rgba(15, 23, 42, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            /* Animated Gradient Background */
+            background: linear-gradient(-45deg,
+                    var(--bg-gradient-start),
+                    var(--bg-gradient-mid),
+                    var(--bg-gradient-end),
+                    var(--bg-gradient-start));
+            background-size: 400% 400%;
+            animation: gradientBG 60s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* --- Ambient Background Layers --- */
+        .ambient-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        /* Floating Geometric Shapes */
+        .shape {
+            position: absolute;
+            background: var(--primary);
+            opacity: 0.05;
+            filter: blur(1px);
+            animation: floatShape 20s infinite linear;
+        }
+
+        @keyframes floatShape {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            50% {
+                transform: translate(100px, 50px) rotate(180deg);
+            }
+
+            100% {
+                transform: translate(0, 0) rotate(360deg);
+            }
+        }
+
+        /* Particle Network Canvas */
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* Twinkling Stars (Dark Mode Only) */
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+            animation: twinkle var(--duration, 3s) infinite ease-in-out;
+            animation-delay: var(--delay, 0s);
+        }
+
+        [data-theme="light"] .star {
+            display: none;
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.2);
+            }
+        }
+
+        /* Theme Transition Wave */
+        .theme-wave {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, var(--primary), var(--primary-light));
+            z-index: 9999;
+            transform: translate(-100%, -100%) rotate(45deg);
+            pointer-events: none;
+            transition: transform 0s;
+        }
+
+        .theme-wave.active {
+            animation: sweep 0.8s ease-out forwards;
+        }
+
+        @keyframes sweep {
+            0% {
+                transform: translateX(-150%) translateY(150%) rotate(45deg);
+            }
+
+            100% {
+                transform: translateX(150%) translateY(-150%) rotate(45deg);
+            }
+        }
+
+        /* --- Layout --- */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- Sidebar & Navigation --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 96vh;
+            position: fixed;
+            left: 1rem;
+            top: 2vh;
+            border-radius: 24px;
+            padding: 2rem 1.0rem;
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            box-shadow: var(--glass-shadow);
+            transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: visible;
+            /* Allow toggle button to hang out */
+        }
+
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            padding-left: 0.5rem;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            /* Prevent shrink */
+            background: var(--primary-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 0 20px rgba(79, 70, 229, 0.4);
+            animation: pulseGlow 2s infinite alternate, floatLogo 3s infinite ease-in-out;
+            transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .brand:hover .brand-icon {
+            transform: translateY(-8px) rotate(5deg);
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                box-shadow: 0 0 20px rgba(79, 70, 229, 0.4);
+            }
+
+            100% {
+                box-shadow: 0 0 40px rgba(79, 70, 229, 0.8);
+            }
+        }
+
+        @keyframes floatLogo {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(-2deg);
+            }
+
+            50% {
+                transform: translateY(-5px) rotate(2deg);
+            }
+        }
+
+        .brand-text {
+            font-size: 1.25rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #4F46E5, #818CF8, #4F46E5);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s infinite linear;
+            white-space: nowrap;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .sidebar.collapsed .brand-text {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            100% {
+                background-position: 200% 50%;
+            }
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            position: relative;
+        }
+
+        /* Gliding Active Indicator */
+        .nav-indicator {
+            position: absolute;
+            left: 0;
+            height: 48px;
+            /* Matches nav-item height roughly */
+            width: 4px;
+            background: var(--primary-gradient);
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 15px var(--primary);
+            transition: top 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            top: 0;
+            /* Updated via JS */
+        }
+
+        .nav-item {
+            padding: 0.8rem 1rem;
+            border-radius: 14px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s ease;
+            position: relative;
+            white-space: nowrap;
+            /* 3D Tilt Support */
+            perspective: 500px;
+            transform-style: preserve-3d;
+        }
+
+        .nav-item:hover {
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+            /* transform is now handled by JS for tilt, fallbacks handled there too */
+        }
+
+        .nav-item svg {
+            min-width: 22px;
+            transition: transform 0.3s;
+        }
+
+        .nav-item:hover svg {
+            transform: scale(1.1);
+        }
+
+        .nav-item.active {
+            color: var(--primary-dark);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .nav-item.active svg {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .badge {
+            position: absolute;
+            right: 10px;
+            background: var(--danger-gradient);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            animation: badgePulse 2s infinite;
+        }
+
+        @keyframes badgePulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+
+            70% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        /* Sidebar Collapse Toggle */
+        .sidebar-toggle {
+            position: absolute;
+            top: 4.5rem;
+            /* Moved down to avoid logo overlap */
+            right: -12px;
+            width: 24px;
+            height: 24px;
+            background: var(--bg-body);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            /* Ensure above glass layers */
+            color: var(--text-muted);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            /* Stronger shadow */
+            transition: transform 0.3s, background-color 0.2s;
+        }
+
+        .sidebar-toggle:hover {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .sidebar.collapsed .sidebar-toggle {
+            transform: rotate(180deg);
+        }
+
+        /* Hide text in collapsed */
+        .sidebar.collapsed .nav-item span,
+        .sidebar.collapsed .badge {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 0.8rem 0;
+            gap: 0;
+        }
+
+        /* Tooltip in collapsed mode */
+        .sidebar.collapsed .nav-item:hover::after {
+            content: attr(data-title);
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%) translateX(10px);
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            animation: fadeInRight 0.3s ease-out;
+        }
+
+        /* --- Navigation Enhancements --- */
+        .nav-progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(99, 102, 241, 0.2);
+            border-radius: 24px 24px 0 0;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary-gradient);
+            transition: width 0.3s;
+        }
+
+        .nav-section-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-light);
+            padding: 0 1rem;
+            margin: 1.5rem 0 0.75rem;
+        }
+
+        .sidebar.collapsed .nav-section-title {
+            display: none;
+        }
+
+        .quick-actions-nav {
+            margin-top: auto;
+            padding-top: 2rem;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .quick-action-item {
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.2s;
+            margin-bottom: 0.5rem;
+        }
+
+        .quick-action-item:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            transform: translateX(3px);
+        }
+
+        .sidebar.collapsed .quick-action-item span {
+            display: none;
+        }
+
+        .sidebar.collapsed .quick-action-item {
+            justify-content: center;
+        }
+
+        .breadcrumb-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* --- Main Content --- */
+        .main-content {
+            margin-left: calc(var(--sidebar-width) + 2rem);
+            flex: 1;
+            padding: 2rem 2rem 2rem 0;
+            min-height: 100vh;
+            transition: margin-left 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* --- Header Enhancements --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            /* Space between search, theme, and add btn */
+        }
+
+        /* Search Bar Animation */
+        .glass-input-wrapper {
+            position: relative;
+        }
+
+        .glass-input {
+            width: 250px;
+            padding: 0.75rem 1rem 0.75rem 2.8rem;
+            /* Padding left for icon */
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            backdrop-filter: blur(4px);
+            outline: none;
+            font-size: 0.95rem;
+            transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1),
+                box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Add Pulse Animation to Input Focus */
+        @keyframes inputPulse {
+            0% {
+                box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15), 0 10px 30px rgba(79, 70, 229, 0.2);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(79, 70, 229, 0.25), 0 10px 35px rgba(79, 70, 229, 0.3);
+            }
+
+            100% {
+                box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15), 0 10px 30px rgba(79, 70, 229, 0.2);
+            }
+        }
+
+        .glass-input:focus {
+            width: 350px;
+            border-color: var(--primary);
+            animation: inputPulse 3s infinite ease-in-out;
+        }
+
+        /* Update Search Icon to pivot and change color */
+        .glass-input-wrapper:focus-within .search-icon {
+            transform: translateY(-50%) rotate(90deg) scale(1.1);
+            color: var(--primary);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            width: 18px;
+            height: 18px;
+            pointer-events: none;
+            /* Ensure transition matches */
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+            z-index: 10;
+            /* Ensure above input background if needed */
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            border: none;
+            cursor: pointer;
+            padding: 0.75rem 1.5rem;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-glass {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+        }
+
+        .btn-glass:hover {
+            background: var(--card-hover);
+        }
+
+        /* --- Dashboard Stats --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            min-height: 240px;
+            /* Fix collapse due to absolute children */
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        /* --- Student Grid --- */
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .student-card {
+            /* Visuals moved to .card-front/.card-back to fix flip glitch */
+            position: relative;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .student-card:hover {
+            /* Only transform the container, don't add background to it */
+            transform: translateY(-8px) scale(1.02);
+            z-index: 2;
+        }
+
+        .student-card:hover .card-front,
+        .student-card:hover .card-back {
+            background: var(--card-hover);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.1);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        @keyframes borderFlow {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .card-front::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            /* Match parent */
+            padding: 2px;
+            /* Border thickness */
+            background: linear-gradient(60deg, transparent 20%, var(--primary-light), transparent 80%);
+            background-size: 200% 200%;
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: borderFlow 3s ease infinite;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .avatar-ring {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(white, white) padding-box, var(--primary-gradient) border-box;
+            border: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.25);
+        }
+
+        [data-theme="dark"] .avatar-ring {
+            background: linear-gradient(#1e293b, #1e293b) padding-box, var(--primary-gradient) border-box;
+            color: white;
+        }
+
+        .s-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .s-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        [data-theme="dark"] .progress-container {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            width: 100%;
+        }
+
+        .btn-action {
+            padding: 0.75rem;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-present {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .btn-present:hover {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-absent {
+            background: rgba(244, 63, 94, 0.1);
+            color: var(--danger);
+        }
+
+        .btn-absent:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .edit-trigger {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            opacity: 0;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: 0.2s;
+        }
+
+        .student-card:hover .edit-trigger {
+            opacity: 1;
+        }
+
+        /* --- Views Management --- */
+        .view-section {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+        }
+
+        .view-section.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- Calendar --- */
+        .calendar-wrapper {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+        }
+
+        .cal-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .cal-day-header {
+            text-align: center;
+            color: var(--text-light);
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding-bottom: 1rem;
+        }
+
+        .cal-day {
+            aspect-ratio: 1;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.3);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        [data-theme="dark"] .cal-day {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .cal-day:hover:not(.empty) {
+            background: rgba(99, 102, 241, 0.1);
+            transform: scale(1.1);
+            z-index: 5;
+            border-color: var(--primary);
+        }
+
+        .cal-day.selected {
+            border: 2px solid var(--primary) !important;
+            background: rgba(99, 102, 241, 0.4) !important;
+            box-shadow: 0 0 15px var(--primary) !important;
+            transform: scale(0.95);
+            z-index: 100 !important;
+        }
+
+        .cal-day.empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 6px;
+        }
+
+        .dot-present {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .dot-absent {
+            background: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+        }
+
+        /* --- Modal --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-card {
+            background: var(--bg-body);
+            width: 90%;
+            max-width: 500px;
+            padding: 2.5rem;
+            border-radius: 24px;
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--glass-border);
+        }
+
+        .modal-overlay.open .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 1rem;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        /* --- Toast --- */
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .toast {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 1rem 1.5rem;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            animation: slideInRight 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            min-width: 320px;
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 80px;
+                padding: 2rem 0.5rem;
+            }
+
+            .brand-text,
+            .nav-item span {
+                display: none;
+            }
+
+            .brand {
+                justify-content: center;
+                padding: 0;
+            }
+
+            .nav-item {
+                justify-content: center;
+            }
+
+            .main-content {
+                margin-left: calc(80px + 2rem);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: fixed;
+                bottom: 0;
+                top: auto;
+                left: 0;
+                border-radius: 20px 20px 0 0;
+                padding: 1rem;
+                flex-direction: row;
+                justify-content: space-around;
+                border: none;
+                border-top: 1px solid var(--glass-border);
+            }
+
+            .brand {
+                display: none;
+            }
+
+            .nav-menu {
+                flex-direction: row;
+                width: 100%;
+                justify-content: space-around;
+            }
+
+            .nav-item {
+                padding: 0.5rem;
+            }
+
+            .main-content {
+                margin-left: 0;
+                margin-bottom: 80px;
+                padding: 1.5rem;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .header-controls {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            .glass-input {
+                width: 100%;
+            }
+        }
+
+        /* --- Advanced Dashboard Stats --- */
+        .stat-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+        }
+
+        .stat-card.flipped .stat-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .stat-front,
+        .stat-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            background: var(--glass-bg);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            /* Center content vertically */
+            align-items: center;
+            /* Center content horizontally */
+            top: 0;
+            left: 0;
+            padding: 1.5rem;
+        }
+
+        .stat-back {
+            transform: rotateY(180deg);
+            background: var(--glass-bg);
+            /* Ensure background is set */
+            align-items: flex-start;
+            /* Align text to start for details */
+            text-align: left;
+        }
+
+        /* Circular Progress */
+        .progress-ring {
+            width: 80px;
+            height: 80px;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__circle {
+            stroke-dasharray: 226;
+            /* 2 * PI * r (r=36) */
+            stroke-dashoffset: 226;
+            transition: stroke-dashoffset 1.5s ease-in-out;
+            transform-origin: 50% 50%;
+        }
+
+        /* Sparklines */
+        .sparkline {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 2;
+            stroke-linecap: round;
+            opacity: 0.7;
+        }
+
+        /* Student Card Enhancements */
+        .student-card {
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            height: 350px;
+            /* Ensure fixed height for flip consistency */
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+        }
+
+        .student-card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .student-card.flipped .card-front {
+            z-index: 0;
+            pointer-events: none;
+            /* Ensure clicks pass through if somehow blocking */
+        }
+
+        .student-card.flipped .card-back {
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        /* Remove transform from hover as it conflicts with flip. 
+           Instead apply hover effect to the inner faces or wrapper if needed, 
+           but for simplicity we'll keep scale on the main card but remove rotate.
+        */
+        .student-card:hover {
+            transform: translateY(-8px);
+            /* Removed scale to simplify 3d stacking */
+        }
+
+        .card-front,
+        .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            top: 0;
+            left: 0;
+            /* Ensure front/back match parent style */
+            backdrop-filter: blur(var(--glass-blur));
+            transition: z-index 0s 0.4s;
+            /* Delay z-index swap to middle of animation */
+        }
+
+
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: var(--card-bg);
+            justify-content: center;
+            z-index: 0;
+            /* Default behind */
+        }
+
+        /* Adjust content position */
+        .card-content {
+            /* Existing class, now just a wrapper inside front? 
+               actually we will refactor HTML to remove card-content or make it the front face 
+            */
+            transform: translateZ(20px);
+            width: 100%;
+            /* Removed flex to let parent control layout, mimicking original behavior */
+        }
+
+        /* Quick Actions Overlay (Top Right Corner) */
+        .quick-actions {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            flex-direction: row;
+            gap: 4px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 50;
+            transform: translateZ(40px);
+            /* Float above everything */
+        }
+
+        .student-card:hover .quick-actions {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateZ(40px);
+        }
+
+        .action-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: none;
+            background: var(--glass-bg);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        .action-btn.delete:hover {
+            background: var(--danger);
+        }
+
+        /* --- Batch Operations --- */
+        .batch-checkbox {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            width: 24px;
+            height: 24px;
+            z-index: 20;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .batch-mode .batch-checkbox {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .student-card.selected {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+            transform: scale(0.98);
+        }
+
+        .cal-checkbox {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+            z-index: 101;
+            /* Above the day cell hover/selected state */
+            transition: all 0.2s;
+        }
+
+        .bulk-toolbar {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            padding: 1rem 2rem;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .bulk-toolbar.visible {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* --- Dashboard Filters --- */
+        .dashboard-filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        /* --- Activity Feed --- */
+        .activity-feed.glass {
+            padding: 1.5rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .selection-count {
+            font-weight: 700;
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            padding: 0.25rem 0.75rem;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="theme-wave"></div>
+    <div class="ambient-layer" id="background-layer"></div>
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="app-container">
+        <nav class="sidebar" id="sidebar">
+            <div class="nav-indicator"></div>
+            <div class="nav-progress-bar">
+                <div id="progress-fill" style="width: 0%"></div>
+            </div>
+
+            <div class="sidebar-toggle" onclick="toggleSidebar()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </div>
+
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                    </svg>
+                </div>
+                <span class="brand-text">EduTrack</span>
+            </div>
+
+            <div class="nav-section-title">Main</div>
+            <ul class="nav-menu">
+                <li class="nav-item active" onclick="navigateTo('dashboard')" data-title="Dashboard">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    <span>Dashboard</span>
+                </li>
+                <li class="nav-item" onclick="navigateTo('students')" data-title="Students">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>Students</span>
+                    <span class="badge" id="studentBadge">5</span>
+                </li>
+            </ul>
+
+            <div class="nav-section-title">Reports</div>
+            <ul class="nav-menu">
+                <li class="nav-item" onclick="navigateTo('analytics')" data-title="Analytics">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    <span>Analytics</span>
+                </li>
+                <li class="nav-item" onclick="navigateTo('calendar')" data-title="Calendar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span>Calendar</span>
+                </li>
+            </ul>
+
+            <div class="quick-actions-nav">
+                <div class="quick-action-item" onclick="openAddModal()" title="Quick Add Student">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Quick Add</span>
+                </div>
+                <div class="quick-action-item" onclick="exportData()" title="Export Data">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Export</span>
+                </div>
+                <div class="quick-action-item" onclick="showHelp()" title="Help">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>Help</span>
+                </div>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header>
+                <div class="page-header">
+                    <h1 id="page-title">Dashboard</h1>
+                    <div class="breadcrumb-container">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        </svg>
+                        <span id="breadcrumb-path">Dashboard</span>
+                    </div>
+                    <div class="date-display" id="currentDate"></div>
+                </div>
+                <div class="header-controls">
+                    <div class="glass-input-wrapper">
+                        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" class="glass-input" id="searchInput" placeholder="Search students..."
+                            oninput="handleSearch()">
+                    </div>
+                    <button class="btn btn-glass" id="themeBtn" onclick="toggleTheme()" title="Toggle Theme"
+                        style="overflow: hidden; padding: 0.5rem; width: 44px; height: 44px; justify-content: center;">
+                        <svg id="themeIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            style="transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);">
+                            <!-- Sun State -->
+                            <circle class="sun-core" cx="12" cy="12" r="5"></circle>
+                            <g class="sun-rays">
+                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                            </g>
+                        </svg>
+                    </button>
+                    <button class="btn btn-primary" onclick="openAddModal()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Add New
+                    </button>
+                </div>
+            </header>
+
+            <div id="dashboard" class="view-section active">
+                <!-- Dashboard Filters -->
+                <div class="dashboard-filters">
+                    <select class="form-input" style="width: auto;" onchange="filterDashboard()">
+                        <option value="all">All Departments</option>
+                        <option value="CS">Computer Science</option>
+                        <option value="ENG">Engineering</option>
+                        <option value="ART">Arts</option>
+                    </select>
+
+                    <select class="form-input" style="width: auto;" id="timeRange" onchange="updateDashboardRange()">
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="semester">This Semester</option>
+                    </select>
+
+                    <button class="btn btn-glass" onclick="resetFilters()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="1 4 1 10 7 10"></polyline>
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                        </svg>
+                        Reset
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+                    <!-- Total Students Card -->
+                    <div class="stat-card" onclick="this.classList.toggle('flipped')">
+                        <div class="stat-card-inner">
+                            <div class="stat-front">
+                                <div class="stat-icon-wrapper"
+                                    style="background: rgba(99, 102, 241, 0.1); color: var(--primary);">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="9" cy="7" r="4"></circle>
+                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                    </svg>
+                                </div>
+                                <div class="stat-value" id="stat-total">0</div>
+                                <div class="stat-label">Total Students</div>
+                            </div>
+                            <div class="stat-back">
+                                <h3>Total Students</h3>
+                                <p style="margin-top:0.5rem; color:var(--text-muted);">Enrollment stats:</p>
+                                <ul style="font-size:0.9rem; list-style:none; margin-top:0.5rem;">
+                                    <li>CS: <span id="count-cs">0</span></li>
+                                    <li>ENG: <span id="count-eng">0</span></li>
+                                    <li>ART: <span id="count-art">0</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Present Today Card -->
+                    <div class="stat-card" onclick="this.classList.toggle('flipped')">
+                        <div class="stat-card-inner">
+                            <div class="stat-front">
+                                <div class="stat-icon-wrapper"
+                                    style="background: rgba(16, 185, 129, 0.1); color: var(--success);">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                </div>
+                                <div class="stat-value" id="stat-present">0</div>
+                                <div class="stat-label">Present Today</div>
+                            </div>
+                            <div class="stat-back">
+                                <h3>Present</h3>
+                                <p style="margin-top:0.5rem; color:var(--text-muted);">Details:</p>
+                                <div class="stat-label" style="margin-top:1rem;">Top performers present.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Absent Today Card -->
+                    <div class="stat-card" onclick="this.classList.toggle('flipped')">
+                        <div class="stat-card-inner">
+                            <div class="stat-front">
+                                <div class="stat-icon-wrapper"
+                                    style="background: rgba(244, 63, 94, 0.1); color: var(--danger);">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                                    </svg>
+                                </div>
+                                <div class="stat-value" id="stat-absent">0</div>
+                                <div class="stat-label">Absent Today</div>
+                            </div>
+                            <div class="stat-back">
+                                <h3>Absent</h3>
+                                <p style="margin-top:0.5rem; color:var(--text-muted);">Action required:</p>
+                                <button class="btn btn-sm btn-primary"
+                                    style="margin-top:1rem; padding:0.5rem 1rem; font-size:0.8rem;">Send Alert</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Avg Attendance Card (Circular) -->
+                    <div class="stat-card">
+                        <div class="stat-card-inner">
+                            <div class="stat-front" style="flex-direction: row; gap: 1rem;">
+                                <div style="position:relative;">
+                                    <svg class="progress-ring" width="80" height="80">
+                                        <circle class="progress-ring__circle" id="avg-ring" stroke="var(--primary)"
+                                            stroke-width="6" fill="transparent" r="36" cx="40" cy="40" />
+                                    </svg>
+                                    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); font-weight:800; font-size:1.2rem;"
+                                        id="stat-avg">0%</div>
+                                </div>
+                                <div style="text-align:left;">
+                                    <div class="stat-label">Average<br>Attendance</div>
+                                    <div
+                                        style="font-size:0.8rem; color:var(--success); display:flex; align-items:center; gap:4px; margin-top:4px;">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <polyline points="18 15 12 9 6 15"></polyline>
+                                        </svg>
+                                        +2.4%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 1.5rem;">Quick Overview</h3>
+                <div class="student-grid" id="quick-grid">
+                </div>
+
+                <!-- Activity Feed -->
+                <div class="activity-feed glass">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <h3>Recent Activity</h3>
+                        <button class="btn btn-glass btn-sm" onclick="renderActivityFeed()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                    <div id="activity-list" class="activity-timeline"></div>
+                </div>
+            </div>
+
+            <div id="students" class="view-section">
+                <!-- Students Header -->
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
+                    <h2>Student Directory</h2>
+                    <button class="btn btn-glass" onclick="toggleBatchMode()" id="batchBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 11l3 3L22 4" />
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                        </svg>
+                        Batch Operations
+                    </button>
+                </div>
+
+                <div class="student-grid" id="student-grid">
+                </div>
+
+                <!-- Floating Bulk Toolbar -->
+                <div class="bulk-toolbar" id="bulkToolbar">
+                    <span class="selection-count" id="selectionCount">0 Selected</span>
+                    <div style="height: 24px; width: 1px; background: var(--text-light); opacity: 0.3;"></div>
+                    <button class="btn btn-primary btn-sm" onclick="performBulkAction(1)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        Mark Present
+                    </button>
+                    <button class="btn btn-glass btn-sm" style="color:var(--danger); border-color:var(--danger);"
+                        onclick="performBulkAction(0)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                        Mark Absent
+                    </button>
+                    <button class="btn btn-glass btn-sm" onclick="toggleBatchMode()">Cancel</button>
+                </div>
+            </div>
+
+            <div id="analytics" class="view-section">
+                <div class="calendar-wrapper" style="height: 500px; display: flex; flex-direction: column;">
+                    <h3 style="margin-bottom: 2rem;">Department Distribution</h3>
+                    <div style="flex: 1; position: relative;">
+                        <canvas id="deptChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="calendar" class="view-section">
+                <div class="calendar-wrapper">
+                    <div class="cal-controls">
+                        <select id="calStudentSelect" class="form-input" style="width: auto;"
+                            onchange="renderCalendar()"></select>
+                        <select id="calMonth" class="form-input" style="width: auto;" onchange="renderCalendar()">
+                            <option value="0">January</option>
+                            <option value="1">February</option>
+                            <option value="2">March</option>
+                            <option value="3">April</option>
+                            <option value="4">May</option>
+                            <option value="5">June</option>
+                            <option value="6">July</option>
+                            <option value="7">August</option>
+                            <option value="8">September</option>
+                            <option value="9">October</option>
+                            <option value="10">November</option>
+                            <option value="11">December</option>
+                        </select>
+                        <select id="calYear" class="form-input" style="width: auto;"
+                            onchange="renderCalendar()"></select>
+
+                        <div style="margin-left: auto; display: flex; gap: 1rem; align-items: center;">
+                            <span style="font-size: 0.8rem; display: flex; align-items: center; gap: 5px;">
+                                <div class="status-dot dot-absent"></div> Absent
+                            </span>
+                        </div>
+                        <button class="btn btn-glass" onclick="toggleCalendarBatchMode()" id="calBatchBtn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M9 11l3 3L22 4" />
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                            </svg>
+                            Select Dates
+                        </button>
+                    </div>
+
+                    <div class="cal-grid" id="calendarGrid"></div>
+
+                    <!-- Calendar Bulk Toolbar -->
+                    <div class="bulk-toolbar" id="calToolbar">
+                        <span class="selection-count" id="calSelectionCount">0 Days Selected</span>
+                        <div style="height: 24px; width: 1px; background: var(--text-light); opacity: 0.3;"></div>
+                        <button class="btn btn-primary btn-sm" onclick="performCalendarBulkAction(1)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            Mark Present
+                        </button>
+                        <button class="btn btn-glass btn-sm" style="color:var(--danger); border-color:var(--danger);"
+                            onclick="performCalendarBulkAction(0)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <line x1="18" y1="6" x2="6" y1="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                            Mark Absent
+                        </button>
+                        <button class="btn btn-glass btn-sm" onclick="toggleCalendarBatchMode()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="studentModal">
+        <div class="modal-card">
+            <h2 style="margin-bottom: 1.5rem;" id="modalTitle">Add Student</h2>
+            <form id="studentForm" onsubmit="handleFormSubmit(event)">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" class="form-input" id="inpName" required placeholder="e.g. John Doe">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Student ID</label>
+                    <input type="text" class="form-input" id="inpId" required placeholder="e.g. 2025001">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <input type="text" class="form-input" id="inpDept" required placeholder="e.g. CS">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">GPA</label>
+                    <input type="number" step="0.01" min="0" max="4.0" class="form-input" id="inpGpa" required
+                        placeholder="0.0 - 4.0">
+                </div>
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                    <button type="button" class="btn btn-glass" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="dateActionModal">
+        <div class="modal-card" style="text-align: center; max-width: 400px;">
+            <h3 id="dateActionTitle" style="margin-bottom: 0.5rem;">Manage Attendance</h3>
+            <p id="dateActionText" style="color: var(--text-muted); margin-bottom: 2rem;">Select status for this date
+            </p>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn btn-present" style="flex: 1;" onclick="submitDateAction(1)">Present</button>
+                <button class="btn btn-absent" style="flex: 1;" onclick="submitDateAction(0)">Absent</button>
+            </div>
+            <button class="btn btn-glass" style="width: 100%; justify-content: center; margin-top: 1rem;"
+                onclick="closeDateModal()">Cancel</button>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // --- Core State & Configuration ---
+        let students = [];
+        let deptChartInstance = null;
+        let selectedDateForAction = null;
+        let batchMode = false;
+        let selectedStudents = new Set();
+        const START_DATE_STR = '2025-08-04';
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            loadData();
+            initCalendarControls();
+            checkTheme();
+            updateBreadcrumb('dashboard');
+            renderActivityFeed();
+            navigateTo('dashboard');
+        });
+
+        // --- Navigation Enhancements ---
+        function updateBreadcrumb(view) {
+            const paths = {
+                'dashboard': '<span style="color: var(--primary);">Dashboard</span>',
+                'students': 'Dashboard <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg> <span style="color: var(--primary);">Students</span>',
+                'analytics': 'Dashboard <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg> <span style="color: var(--primary);">Analytics</span>',
+                'calendar': 'Dashboard <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg> <span style="color: var(--primary);">Calendar</span>'
+            };
+            const el = document.getElementById('breadcrumb-path');
+            if (el) el.innerHTML = paths[view] || 'Dashboard';
+        }
+
+        function updateProgress() {
+            const today = new Date().toISOString().split('T')[0];
+            const markCount = students.filter(s => s.history[today] !== undefined).length;
+            const total = students.length;
+            const pct = total > 0 ? (markCount / total) * 100 : 0;
+
+            const fill = document.getElementById('progress-fill');
+            if (fill) fill.style.width = pct + '%';
+        }
+
+        function exportData() {
+            const today = new Date().toISOString().split('T')[0];
+            let csv = "ID,Name,Department,GPA,Attendance %,Status Today\n";
+
+            if (!students || students.length === 0) {
+                showToast("No students to export", "warning");
+                return;
+            }
+
+            students.forEach(s => {
+                const history = s.history || {};
+                const statusToday = history[today] === 1 ? 'Present' : history[today] === 0 ? 'Absent' : 'Not Marked';
+                // Escape commas in names
+                const name = s.name.includes(',') ? `"${s.name}"` : s.name;
+                csv += `${s.id},${name},${s.dept},${s.gpa},${s.attendancePct}%,${statusToday}\n`;
+            });
+
+            downloadFile(csv, 'attendance_report.csv', 'text/csv');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            showToast(`Exported ${filename}`, 'success');
+        }
+
+        function showHelp() {
+            const helpContent = `
+                <div class="modal-card" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <h2><span style="color: var(--primary);">EduTrack</span> User Guide</h2>
+                        <button class="btn btn-glass btn-sm" onclick="this.closest('.modal-overlay').remove()">✕</button>
+                    </div>
+                    
+                    <div style="text-align: left; line-height: 1.6; color: var(--text-main);">
+                        <div style="margin-bottom: 1.5rem;">
+                            <h3 style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                                Dashboard
+                            </h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                                View real-time statistics, recent activity, and daily attendance progress. Use the <strong>Filters</strong> at the top to view data by Department or Time Range. Click on stats cards to see detailed lists.
+                            </p>
+                        </div>
+
+                        <div style="margin-bottom: 1.5rem;">
+                            <h3 style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                                Student Management
+                            </h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                                <strong>Add:</strong> Click "Quick Add" in the sidebar.<br>
+                                <strong>Mark Attendance:</strong> Use the Green/Red buttons on student cards.<br>
+                                <strong>Batch Mode:</strong> Click "Batch Operations" to select multiple students and mark them all at once.<br>
+                                <strong>Edit/Delete:</strong> Hover over a card to find Edit and Delete options.
+                            </p>
+                        </div>
+                        
+                        <div style="margin-bottom: 1.5rem;">
+                            <h3 style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                Calendar Management
+                            </h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                                <strong>Select Dates:</strong> Click "Select Dates" to enable selection mode.<br>
+                                <strong>Multi-Select:</strong> Click multiple days on the grid to highlight them.<br>
+                                <strong>Bulk Action:</strong> Use the "Mark Present" or "Mark Absent" buttons to update all selected days at once.
+                            </p>
+                        </div>
+
+                        <div style="margin-bottom: 1.5rem;">
+                            <h3 style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Export Data
+                            </h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                                Click the <strong>Export</strong> button in the sidebar to download a CSV file of all student records, compatible with Excel and Google Sheets.
+                            </p>
+                        </div>
+
+                        <div style="margin-bottom: 1rem;">
+                            <h3 style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                Shortcuts
+                            </h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                                <div><kbd style="background: var(--glass-border); padding: 2px 6px; border-radius: 4px;">Ctrl + K</kbd> Search</div>
+                                <div><kbd style="background: var(--glass-border); padding: 2px 6px; border-radius: 4px;">Ctrl + Z</kbd> Undo Action</div>
+                                <div><kbd style="background: var(--glass-border); padding: 2px 6px; border-radius: 4px;">Esc</kbd> Close Modals</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 2rem; text-align: right;">
+                        <button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">Got it!</button>
+                    </div>
+                </div>
+            `;
+
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay open';
+            modal.innerHTML = helpContent;
+            document.body.appendChild(modal);
+        }
+
+        // --- Data Management ---
+        const initialData = [
+            { id: "101", name: "Syed Faizan Ali", dept: "CS", gpa: 3.8, status: null, attendancePct: 85, history: {} },
+            { id: "102", name: "Irfan Ansari", dept: "ENG", gpa: 3.2, status: null, attendancePct: 92, history: {} },
+            { id: "103", name: "Lokesh Indoriya", dept: "ART", gpa: 3.5, status: null, attendancePct: 78, history: {} },
+            { id: "104", name: "Naitik Patel", dept: "CS", gpa: 3.9, status: null, attendancePct: 95, history: {} },
+            { id: "105", name: "Nitn Mouriya", dept: "ENG", gpa: 2.9, status: null, attendancePct: 60, history: {} }
+        ];
+
+        function loadData() {
+            const stored = localStorage.getItem('eduTrack_students');
+            if (stored) {
+                try {
+                    students = JSON.parse(stored);
+                    students.forEach(s => {
+                        if (!s.history) s.history = {};
+                        recalculatePercentage(s);
+                    });
+                } catch (e) { students = [...initialData]; }
+            } else {
+                students = [...initialData];
+                saveData();
+            }
+            updateUI();
+        }
+
+        function saveData() {
+            localStorage.setItem('eduTrack_students', JSON.stringify(students));
+            updateUI();
+        }
+
+        // --- Math Logic (Preserved) ---
+        function addDays(dateStr, days) {
+            const result = new Date(dateStr);
+            result.setDate(result.getDate() + days);
+            return result.toISOString().split('T')[0];
+        }
+
+        function getNextAttendanceDate(history) {
+            const dates = Object.keys(history).sort();
+            return dates.length === 0 ? START_DATE_STR : addDays(dates[dates.length - 1], 1);
+        }
+
+        function countWorkingDays(startStr, endStr) {
+            let count = 0;
+            let cur = new Date(startStr); cur.setHours(12, 0, 0, 0);
+            const end = new Date(endStr); end.setHours(12, 0, 0, 0);
+            while (cur <= end) {
+                const d = cur.getDay();
+                if (d !== 0 && d !== 6) count++;
+                cur.setDate(cur.getDate() + 1);
+            }
+            return count;
+        }
+
+        function recalculatePercentage(student) {
+            const todayStr = new Date().toISOString().split('T')[0];
+            let workingDays = countWorkingDays(START_DATE_STR, todayStr);
+
+            // Adjust for today if not marked and not weekend
+            const day = new Date().getDay();
+            if (day !== 0 && day !== 6 && student.history[todayStr] === undefined) workingDays--;
+            if (workingDays < 1) workingDays = 1;
+
+            const presentCount = Object.keys(student.history).filter(date => {
+                const s = student.history[date];
+                const d = new Date(date); d.setHours(12, 0, 0, 0);
+                return s === 1 && d.getDay() !== 0 && d.getDay() !== 6;
+            }).length;
+
+            student.attendancePct = parseFloat(((presentCount / workingDays) * 100).toFixed(1));
+            if (student.attendancePct > 100) student.attendancePct = 100;
+        }
+
+        // --- UI Rendering ---
+        function updateUI() {
+            renderStats();
+            renderGrid('quick-grid', [...students].reverse().slice(0, 4)); // Show recent 4 in dashboard
+            renderGrid('student-grid', students);
+            if (document.getElementById('analytics').classList.contains('active')) renderChart();
+        }
+
+        function renderStats() {
+            const today = new Date().toISOString().split('T')[0];
+            const present = students.filter(s => s.history[today] === 1).length;
+            const absent = students.filter(s => s.history[today] === 0).length;
+            const avg = students.length > 0 ? (students.reduce((acc, s) => acc + s.attendancePct, 0) / students.length) : 0;
+
+            // Animate Counters
+            animateValue("stat-total", parseInt(document.getElementById("stat-total").innerText), students.length, 1500);
+            animateValue("stat-present", parseInt(document.getElementById("stat-present").innerText), present, 1500);
+            animateValue("stat-absent", parseInt(document.getElementById("stat-absent").innerText), absent, 1500);
+            document.getElementById("stat-avg").innerText = avg.toFixed(1) + "%";
+
+            // Update Back Side Stats (Counts by Department)
+            const depts = students.reduce((acc, s) => {
+                acc[s.dept] = (acc[s.dept] || 0) + 1;
+                return acc;
+            }, {});
+            if (document.getElementById('count-cs')) document.getElementById('count-cs').innerText = depts['CS'] || 0;
+            if (document.getElementById('count-eng')) document.getElementById('count-eng').innerText = depts['ENG'] || 0;
+            if (document.getElementById('count-art')) document.getElementById('count-art').innerText = depts['ART'] || 0;
+
+            // Animate Circular Ring
+            const ring = document.getElementById('avg-ring');
+            if (ring) {
+                const radius = ring.r.baseVal.value;
+                const circumference = 2 * Math.PI * radius;
+                const offset = circumference - (avg / 100) * circumference;
+                ring.style.strokeDashoffset = offset;
+            }
+        }
+
+        function animateValue(id, start, end, duration) {
+            if (start === end) return;
+            const obj = document.getElementById(id);
+            if (!obj) return;
+
+            let startTime = null;
+
+            function step(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const progress = Math.min((timestamp - startTime) / duration, 1);
+                // Ease out quart
+                const ease = 1 - Math.pow(1 - progress, 4);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else {
+                    obj.innerHTML = end;
+                }
+            }
+            window.requestAnimationFrame(step);
+        }
+
+        function renderGrid(containerId, list) {
+            const grid = document.getElementById(containerId);
+            grid.innerHTML = '';
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            list.forEach(s => {
+                const initials = s.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                const nextDate = getNextAttendanceDate(s.history);
+                const isFuture = nextDate > todayStr;
+
+                let progressColor = 'var(--danger)';
+                if (s.attendancePct >= 75) progressColor = 'var(--success)';
+                else if (s.attendancePct >= 60) progressColor = 'var(--warning)';
+
+                const card = document.createElement('div');
+                card.className = `student-card ${selectedStudents.has(s.id) ? 'selected' : ''}`;
+                card.onclick = (e) => {
+                    if (batchMode && !e.target.closest('button') && !e.target.closest('.quick-actions')) {
+                        toggleStudentSelection(s.id);
+                    }
+                };
+
+                // Add Quick Actions & Checkbox
+                // REFACTORED for 3D Flip
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-front">
+                            <input type="checkbox" class="batch-checkbox" ${selectedStudents.has(s.id) ? 'checked' : ''} onclick="event.stopPropagation()">
+                            
+                            <div class="quick-actions">
+                                <button class="action-btn" title="View Details" onclick="event.stopPropagation(); toggleCardFlip(this)">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                </button>
+                                <button class="action-btn" title="Edit" onclick="event.stopPropagation(); editStudent('${s.id}')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                </button>
+                                <button class="action-btn delete" title="Delete" onclick="event.stopPropagation(); deleteStudent('${s.id}')">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                </button>
+                            </div>
+
+                            <div class="card-content">
+                                <div class="avatar-ring">${initials}</div>
+                                <div class="s-name">${s.name}</div>
+                                <div class="s-meta">
+                                    <span>ID: ${s.id}</span>
+                                    <span class="badge">${s.dept}</span>
+                                </div>
+                                
+                                <div style="width:100%; display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:5px; font-weight:600; color:var(--text-muted);">
+                                    <span>Attendance</span>
+                                    <span>${s.attendancePct}%</span>
+                                </div>
+                                <div class="progress-container">
+                                    <div class="progress-bar" style="width: ${s.attendancePct}%; background: ${progressColor}; box-shadow: 0 0 10px ${progressColor};"></div>
+                                </div>
+                                
+                                <div style="margin-bottom: 1rem; font-size: 0.85rem; color: var(--text-light);">
+                                    ${isFuture ? 'Up to date' : 'Mark for: ' + new Date(nextDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                </div>
+
+                                <div class="card-actions">
+                                    <button class="btn-action btn-present" onclick="markAttendance('${s.id}', 1)" ${isFuture ? 'disabled style="opacity:0.5"' : ''}>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Present
+                                    </button>
+                                    <button class="btn-action btn-absent" onclick="markAttendance('${s.id}', 0)" ${isFuture ? 'disabled style="opacity:0.5"' : ''}>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Absent
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-back">
+                            <h3 style="margin-bottom: 1rem; color: var(--primary);">Student Analytics</h3>
+                            <div style="text-align: left; width: 100%; padding: 0 1rem;">
+                                <div style="margin-bottom: 0.5rem;"><strong>GPA:</strong> ${s.gpa}</div>
+                                <div style="margin-bottom: 0.5rem;"><strong>Dept:</strong> ${s.dept}</div>
+                                <div style="margin-bottom: 0.5rem;"><strong>Projected:</strong> ${(s.attendancePct * 1.05).toFixed(1)}%</div>
+                                <div style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-muted);">
+                                    Recent trend shows stable attendance.
+                                </div>
+                            </div>
+                            <button class="btn btn-glass btn-sm" onclick="event.stopPropagation(); toggleCardFlip(this)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                                Flip Back
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                // 3D Tilt Effect
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+
+                    const rotateX = ((y - centerY) / centerY) * -10; // Max 10deg
+                    const rotateY = ((x - centerX) / centerX) * 10;
+
+                    // Apply tilt to the container. 
+                    // Note: We include scale/translate here to match the hover effect in CSS
+                    // because setting card.style.transform overrides the CSS class :hover transform.
+                    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px) scale(1.02)`;
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    // Reset to empty so CSS class takes over or returns to default
+                    // But to ensure smooth exit, we can clear the inline style
+                    card.style.transform = '';
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        // --- Logic ---
+        function markAttendance(id, status) {
+            const student = students.find(s => s.id === id);
+            const targetDate = getNextAttendanceDate(student.history);
+
+            // Record for Undo
+            addToHistory({
+                type: 'mark',
+                studentId: id,
+                date: targetDate,
+                oldStatus: student.history[targetDate],
+                newStatus: status
+            });
+
+            student.history[targetDate] = status;
+            recalculatePercentage(student);
+            saveData();
+            renderStats(); // Update dashboard
+            renderGrid('student-grid', students); // Refresh grid to show change
+            // showToast handled by undo toast now, or we can keep both
+        }
+
+        function handleSearch() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = students.filter(s => s.name.toLowerCase().includes(q) || s.id.includes(q));
+            renderGrid('student-grid', filtered);
+            // Switch to students tab if searching
+            if (q.length > 0 && !document.getElementById('students').classList.contains('active')) {
+                navigateTo('students');
+            }
+        }
+
+        // --- Calendar Logic ---
+        // --- Calendar Logic ---
+        let calendarBatchMode = false;
+        let selectedCalendarDates = new Set();
+
+        function initCalendarControls() {
+            const yearSelect = document.getElementById('calYear');
+            const currentYear = new Date().getFullYear();
+            for (let i = currentYear - 1; i <= currentYear + 1; i++) {
+                const opt = document.createElement('option');
+                opt.value = i; opt.innerText = i;
+                if (i === currentYear) opt.selected = true;
+                yearSelect.appendChild(opt);
+            }
+            document.getElementById('calMonth').value = new Date().getMonth();
+        }
+
+        function toggleCalendarBatchMode() {
+            calendarBatchMode = !calendarBatchMode;
+            selectedCalendarDates.clear();
+
+            const toolbar = document.getElementById('calToolbar');
+            const btn = document.getElementById('calBatchBtn');
+
+            if (calendarBatchMode) {
+                toolbar.classList.add('visible');
+                btn.classList.add('btn-primary');
+                btn.innerText = 'Selecting...';
+            } else {
+                toolbar.classList.remove('visible');
+                btn.classList.remove('btn-primary');
+                btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg> Select Dates';
+            }
+            renderCalendar();
+        }
+
+        function toggleDateSelection(dateStr) {
+            if (selectedCalendarDates.has(dateStr)) selectedCalendarDates.delete(dateStr);
+            else selectedCalendarDates.add(dateStr);
+
+            document.getElementById('calSelectionCount').innerText = `${selectedCalendarDates.size} Days Selected`;
+            renderCalendar();
+        }
+
+        function performCalendarBulkAction(status) {
+            if (selectedCalendarDates.size === 0) return showToast('No dates selected', 'error');
+
+            const studentId = document.getElementById('calStudentSelect').value;
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            const changes = [];
+            selectedCalendarDates.forEach(date => {
+                changes.push({
+                    studentId: studentId,
+                    date: date,
+                    oldStatus: student.history[date],
+                    newStatus: status
+                });
+                student.history[date] = status;
+            });
+
+            // Record for Undo (Reusable addToHistory handles array?)
+            // We need to adapt addToHistory or just simplistic logging here
+            // Let's assume simplistic for now or reuse bulk type
+            addToHistory({
+                type: 'bulk',
+                changes: changes,
+                description: `Marked ${selectedCalendarDates.size} dates`
+            });
+
+            recalculatePercentage(student);
+            saveData();
+            toggleCalendarBatchMode(); // Exit mode
+            showToast(`Updated attendance for ${changes.length} days`, 'success');
+        }
+
+        function renderCalendar() {
+            const sel = document.getElementById('calStudentSelect');
+            if (sel.options.length === 0) {
+                students.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.id; opt.innerText = s.name;
+                    sel.appendChild(opt);
+                });
+            }
+
+            const studentId = sel.value || (students[0] ? students[0].id : null);
+            if (!studentId) return;
+
+            const student = students.find(s => s.id === studentId);
+            const month = parseInt(document.getElementById('calMonth').value);
+            const year = parseInt(document.getElementById('calYear').value);
+            const grid = document.getElementById('calendarGrid');
+
+            grid.innerHTML = '';
+            ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => {
+                grid.innerHTML += `<div class="cal-day-header">${d}</div>`;
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div class="cal-day empty"></div>`;
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                const status = student.history[dateStr];
+                const isWeekend = new Date(year, month, i).getDay() === 0 || new Date(year, month, i).getDay() === 6;
+                const isFuture = dateStr > todayStr;
+                const isSelected = selectedCalendarDates.has(dateStr);
+
+                let classes = 'cal-day';
+                if (isSelected) classes += ' selected';
+
+                let content = i;
+
+                if (!isWeekend && !isFuture) {
+                    if (status === 1) content += `<div class="status-dot dot-present"></div>`;
+                    else if (status === 0) content += `<div class="status-dot dot-absent"></div>`;
+
+                    classes += ' clickable';
+
+                    const div = document.createElement('div');
+                    div.className = classes;
+                    div.style.animationDelay = `${i * 30}ms`;
+
+                    // Add checkbox if in batch mode
+                    let checkboxHtml = '';
+                    if (calendarBatchMode) {
+                        checkboxHtml = `<input type="checkbox" class="cal-checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleDateSelection('${dateStr}')">`;
+                    }
+
+                    div.innerHTML = checkboxHtml + content;
+
+                    div.onclick = () => {
+                        if (calendarBatchMode) {
+                            toggleDateSelection(dateStr);
+                        } else {
+                            selectedDateForAction = dateStr;
+                            document.getElementById('dateActionTitle').innerText = `Date: ${dateStr}`;
+                            document.getElementById('dateActionModal').classList.add('open');
+                        }
+                    };
+                    grid.appendChild(div);
+                } else {
+                    grid.innerHTML += `<div class="${classes}" style="opacity:0.5; cursor:default; animation-delay: ${i * 30}ms">${content}</div>`;
+                }
+            }
+        }
+
+        function submitDateAction(status) {
+            const studentId = document.getElementById('calStudentSelect').value;
+            const student = students.find(s => s.id === studentId);
+            if (student && selectedDateForAction) {
+                student.history[selectedDateForAction] = status;
+                recalculatePercentage(student);
+                saveData();
+                renderCalendar();
+                closeDateModal();
+                showToast('Attendance updated', 'success');
+            }
+        }
+
+        function toggleCardFlip(btn) {
+            const card = btn.closest('.student-card');
+            if (card) {
+                card.classList.toggle('flipped');
+            }
+        }
+
+        function closeDateModal() { document.getElementById('dateActionModal').classList.remove('open'); }
+
+        // --- Batch Operations ---
+        function toggleBatchMode() {
+            batchMode = !batchMode;
+            selectedStudents.clear();
+
+            const grid = document.getElementById('student-grid');
+            const toolbar = document.getElementById('bulkToolbar');
+
+            if (batchMode) {
+                grid.classList.add('batch-mode');
+                toolbar.classList.add('visible');
+                document.getElementById('batchBtn').classList.add('btn-primary');
+            } else {
+                grid.classList.remove('batch-mode');
+                toolbar.classList.remove('visible');
+                document.getElementById('batchBtn').classList.remove('btn-primary');
+                // Re-render to clear selections
+                renderGrid('student-grid', students);
+            }
+        }
+
+        function toggleStudentSelection(id) {
+            if (!batchMode) return;
+
+            if (selectedStudents.has(id)) selectedStudents.delete(id);
+            else selectedStudents.add(id);
+
+            // Update UI
+            document.getElementById('selectionCount').innerText = `${selectedStudents.size} Selected`;
+
+            // Re-render specific card or just toggle class/checkbox DOM to be faster
+            // For simplicity, re-rendering whole grid is okay for small list, but let's do DOM update
+            renderGrid('student-grid', students);
+        }
+
+        function performBulkAction(status) {
+            if (selectedStudents.size === 0) return showToast('No students selected', 'error');
+
+            const changes = [];
+
+            selectedStudents.forEach(id => {
+                const s = students.find(st => st.id === id);
+                if (s) {
+                    const nextDate = getNextAttendanceDate(s.history);
+                    changes.push({
+                        studentId: id,
+                        date: nextDate,
+                        oldStatus: s.history[nextDate],
+                        newStatus: status
+                    });
+                    s.history[nextDate] = status;
+                    recalculatePercentage(s);
+                }
+            });
+
+            // Record for Undo
+            addToHistory({
+                type: 'bulk',
+                changes: changes
+            });
+
+            saveData();
+            toggleBatchMode(); // Exit batch mode
+            renderStats(); // Update dashboard
+            renderGrid('student-grid', students);
+        }
+
+        // --- Chart ---
+        function renderChart() {
+            const ctx = document.getElementById('deptChart').getContext('2d');
+            if (deptChartInstance) deptChartInstance.destroy();
+
+            const depts = students.reduce((acc, s) => {
+                acc[s.dept] = (acc[s.dept] || 0) + 1;
+                return acc;
+            }, {});
+
+            // Create Gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, '#6366f1');
+            gradient.addColorStop(1, '#818cf8');
+
+            deptChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(depts),
+                    datasets: [{
+                        label: 'Student Distribution',
+                        data: Object.values(depts),
+                        backgroundColor: gradient,
+                        borderRadius: 8,
+                        barThickness: 40,
+                        hoverBackgroundColor: '#4f46e5'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeOutQuart'
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)',
+                                borderDash: [5, 5]
+                            },
+                            ticks: { font: { family: 'Inter' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: { family: 'Inter', size: 14 },
+                            bodyFont: { family: 'Inter', size: 13 },
+                            cornerRadius: 8,
+                            displayColors: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Navigation & Theme ---
+        function navigateTo(viewId) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+
+            // Highlight nav
+            const map = { 'dashboard': 0, 'students': 1, 'analytics': 2, 'calendar': 3 };
+            const index = map[viewId];
+            const navItems = document.querySelectorAll('.nav-item');
+            if (navItems[index]) {
+                navItems[index].classList.add('active');
+                updateNavIndicator(navItems[index]);
+            }
+
+            // Show view
+            document.getElementById(viewId).classList.add('active');
+
+            const titles = { 'dashboard': 'Dashboard', 'students': 'Student Directory', 'analytics': 'Analytics', 'calendar': 'Attendance Calendar' };
+            document.getElementById('page-title').innerText = titles[viewId];
+
+            if (viewId === 'calendar') renderCalendar();
+            if (viewId === 'analytics') renderChart();
+        }
+
+        function updateNavIndicator(targetItem) {
+            const indicator = document.querySelector('.nav-indicator');
+            const sidebar = document.getElementById('sidebar');
+            if (indicator && targetItem && sidebar) {
+                const sidebarRect = sidebar.getBoundingClientRect();
+                const itemRect = targetItem.getBoundingClientRect();
+                const relativeTop = itemRect.top - sidebarRect.top;
+
+                indicator.style.top = `${relativeTop}px`;
+                indicator.style.height = `${itemRect.height}px`;
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const main = document.querySelector('.main-content');
+            sidebar.classList.toggle('collapsed');
+
+            // Adjust main content margin
+            if (window.innerWidth > 768) {
+                if (sidebar.classList.contains('collapsed')) {
+                    main.style.marginLeft = 'calc(var(--sidebar-collapsed-width) + 2rem)';
+                } else {
+                    main.style.marginLeft = 'calc(var(--sidebar-width) + 2rem)';
+                }
+            }
+        }
+
+        // --- Search Enhancements ---
+        function initSearchTypewriter() {
+            const placeholders = [
+                "Search by name...",
+                "Find student ID...",
+                "Search department...",
+                "Type to filter..."
+            ];
+            const input = document.getElementById('searchInput');
+            let txt = '';
+            let pIndex = 0;
+            let isDeleting = false;
+            let typeSpeed = 100;
+
+            function type() {
+                const current = placeholders[pIndex];
+
+                if (isDeleting) {
+                    txt = current.substring(0, txt.length - 1);
+                    typeSpeed = 50;
+                } else {
+                    txt = current.substring(0, txt.length + 1);
+                    typeSpeed = 100;
+                }
+
+                input.setAttribute('placeholder', txt);
+
+                if (!isDeleting && txt === current) {
+                    typeSpeed = 2000;
+                    isDeleting = true;
+                } else if (isDeleting && txt === '') {
+                    isDeleting = false;
+                    pIndex = (pIndex + 1) % placeholders.length;
+                    typeSpeed = 500;
+                }
+
+                setTimeout(type, typeSpeed);
+            }
+            type();
+        }
+
+        // --- Theme & Animation System ---
+        function toggleTheme() {
+            const btn = document.getElementById('themeBtn');
+            const icon = document.getElementById('themeIcon');
+            const html = document.documentElement;
+            const isDark = html.getAttribute('data-theme') === 'dark';
+            const target = isDark ? 'light' : 'dark';
+
+            // 1. Theme Transition Wave
+            const wave = document.querySelector('.theme-wave');
+            wave.classList.remove('active');
+            void wave.offsetWidth; // Trigger reflow
+            wave.classList.add('active');
+
+            // 2. Icon Animation
+            icon.style.transform = 'rotate(360deg) scale(0.5)';
+            setTimeout(() => {
+                updateThemeIcon(target);
+                icon.style.transform = 'rotate(0deg) scale(1.2)';
+                setTimeout(() => icon.style.transform = 'scale(1)', 200);
+            }, 300);
+
+            // 3. Apply Theme
+            setTimeout(() => {
+                html.setAttribute('data-theme', target);
+                localStorage.setItem('eduTrack_theme', target);
+                updateParticlesColor();
+            }, 400); // Sync with wave covering screen
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('themeIcon');
+            if (theme === 'dark') {
+                // Moon State
+                icon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+            } else {
+                // Sun State
+                icon.innerHTML = `
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <g>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </g>`;
+            }
+        }
+
+        function checkTheme() {
+            const saved = localStorage.getItem('eduTrack_theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            updateThemeIcon(saved);
+        }
+
+        // --- Visual Effects System ---
+        function initVisuals() {
+            createFloatingShapes();
+            initParticles();
+        }
+
+        function createFloatingShapes() {
+            const container = document.getElementById('background-layer');
+            const shapeCount = 15;
+            const colors = ['var(--primary)', 'var(--success-light)', 'var(--warning-light)'];
+
+            for (let i = 0; i < shapeCount; i++) {
+                const shape = document.createElement('div');
+                shape.className = 'shape';
+
+                // Random Size
+                const size = Math.random() * 100 + 50;
+                shape.style.width = `${size}px`;
+                shape.style.height = `${size}px`;
+
+                // Random Position
+                shape.style.left = `${Math.random() * 100}vw`;
+                shape.style.top = `${Math.random() * 100}vh`;
+
+                // Random Shape Type
+                const type = Math.random();
+                if (type > 0.6) shape.style.borderRadius = '50%'; // Circle
+                else if (type > 0.3) shape.style.clipPath = 'polygon(50% 0%, 0% 100%, 100% 100%)'; // Triangle
+                else shape.style.borderRadius = '24px'; // Soft Square
+
+                // Animation Params
+                shape.style.animationDuration = `${Math.random() * 30 + 20}s`;
+                shape.style.animationDelay = `-${Math.random() * 20}s`;
+
+                container.appendChild(shape);
+            }
+        }
+
+        let particles = [];
+        let animationFrame;
+
+        function initParticles() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            // Create Particles
+            const count = 40;
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.5,
+                    vy: (Math.random() - 0.5) * 0.5,
+                    size: Math.random() * 2 + 1
+                });
+            }
+
+            // Mouse Interaction
+            let mouseX = 0, mouseY = 0;
+            window.addEventListener('mousemove', e => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                const color = isDark ? 'rgba(129, 140, 248, ' : 'rgba(79, 70, 229, ';
+
+                particles.forEach((p, index) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    // Bounce off walls
+                    if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                    if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                    // Mouse repulse
+                    const dx = p.x - mouseX;
+                    const dy = p.y - mouseY;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 150) {
+                        const angle = Math.atan2(dy, dx);
+                        p.x += Math.cos(angle) * 1;
+                        p.y += Math.sin(angle) * 1;
+                    }
+
+                    // Draw
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = color + '0.5)';
+                    ctx.fill();
+
+                    // Connections
+                    for (let j = index; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const d = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+                        if (d < 150) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.strokeStyle = color + (0.2 - d / 750) + ')';
+                            ctx.stroke();
+                        }
+                    }
+                });
+
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function updateParticlesColor() {
+            // Logic handled inside animate loop dynamically
+        }
+
+        // --- Smart Features: Undo/Redo System ---
+        const actionStack = []; // Stores { type: 'mark', studentId, date, oldStatus, newStatus }
+
+        function addToHistory(action) {
+            actionStack.push(action);
+            if (actionStack.length > 20) actionStack.shift(); // Limit history
+            showUndoToast();
+        }
+
+        function undoLastAction() {
+            if (actionStack.length === 0) return;
+            const action = actionStack.pop();
+
+            if (action.type === 'mark') {
+                const s = students.find(st => st.id === action.studentId);
+                if (s) {
+                    s.history[action.date] = action.oldStatus;
+                    recalculatePercentage(s);
+                    saveData();
+                    renderGrid('student-grid', students); // Refresh UI
+                    renderStats();
+                    showToast('Action undone', 'info');
+                }
+            } else if (action.type === 'bulk') {
+                // Bulk undo
+                action.changes.forEach(change => {
+                    const s = students.find(st => st.id === change.studentId);
+                    if (s) {
+                        s.history[change.date] = change.oldStatus;
+                        recalculatePercentage(s);
+                    }
+                });
+                saveData();
+                renderGrid('student-grid', students);
+                renderStats();
+                showToast('Bulk action undone', 'info');
+            } else if (action.type === 'delete') {
+                students.push(action.student);
+                saveData();
+                renderGrid('student-grid', students);
+                renderStats();
+                showToast('Student restored', 'info');
+            }
+        }
+
+        function showUndoToast() {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast toast-info';
+            toast.innerHTML = `
+                <span>Action completed</span>
+                <button onclick="undoLastAction()" style="background:none; border:none; color:inherit; text-decoration:underline; cursor:pointer; font-weight:bold; margin-left:10px;">UNDO</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-in forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        // --- Keyboard Shortcuts ---
+        document.addEventListener('keydown', (e) => {
+            // Meta+K or Ctrl+K for Search
+            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+
+            // Meta+Z for Undo
+            if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
+                e.preventDefault();
+                undoLastAction();
+            }
+
+            // Esc to close modals or batch mode
+            if (e.key === 'Escape') {
+                if (document.getElementById('studentModal').classList.contains('open')) closeModal();
+                if (document.getElementById('dateActionModal').classList.contains('open')) closeDateModal();
+                if (batchMode) toggleBatchMode();
+            }
+        });
+
+        // Initialize Everything
+        window.addEventListener('DOMContentLoaded', () => {
+            checkTheme();
+            initVisuals(); // Start background effects
+            initNavbarTilt(); // Add tilt effect to navbar
+            initThemeBtnAnimation(); // Add magnetic effect to theme button
+            initData(); // Existing logic
+            initSearchTypewriter();
+            // Initial nav indicator pos
+            setTimeout(() => {
+                const active = document.querySelector('.nav-item.active');
+                if (active) updateNavIndicator(active);
+            }, 100);
+        });
+
+        // --- Modals ---
+        function initNavbarTilt() {
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('mousemove', (e) => {
+                    const rect = item.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+
+                    // Subtle tilt for smaller items
+                    const rotateX = ((y - centerY) / centerY) * -12;
+                    const rotateY = ((x - centerX) / centerX) * 12;
+
+                    // Combine with the translateX(4px) hover effect we had before roughly
+                    item.style.transform = `perspective(500px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05) translateX(4px)`;
+                });
+
+                item.addEventListener('mouseleave', () => {
+                    item.style.transform = '';
+                });
+            });
+        }
+
+        function initThemeBtnAnimation() {
+            const btn = document.getElementById('themeBtn');
+            if (!btn) return;
+
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+
+                // Magnetic pull effect
+                // Move button slightly towards cursor (max 15px)
+                const moveX = x * 0.5;
+                const moveY = y * 0.5;
+
+                btn.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.1)`;
+                btn.style.transition = 'transform 0.1s ease-out';
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                btn.style.transform = 'translate(0, 0) scale(1)';
+                btn.style.transition = 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)'; // Elastic bounce back
+            });
+        }
+
+        // --- Modals ---
+        function openAddModal() {
+            document.getElementById('studentForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('modalTitle').innerText = 'Add Student';
+            document.getElementById('studentModal').classList.add('open');
+        }
+        function editStudent(id) {
+            const s = students.find(x => x.id === id);
+            document.getElementById('editId').value = s.id;
+            document.getElementById('inpName').value = s.name;
+            document.getElementById('inpId').value = s.id;
+            document.getElementById('inpDept').value = s.dept;
+            document.getElementById('inpGpa').value = s.gpa;
+            document.getElementById('modalTitle').innerText = 'Edit Student';
+            document.getElementById('studentModal').classList.add('open');
+        }
+        function closeModal() { document.getElementById('studentModal').classList.remove('open'); }
+
+        function deleteStudent(id) {
+            if (confirm('Are you sure you want to delete this student?')) {
+                const idx = students.findIndex(s => s.id === id);
+                if (idx !== -1) {
+                    const deleted = students[idx];
+                    addToHistory({ type: 'delete', student: deleted });
+                    students.splice(idx, 1);
+                    saveData();
+                    renderGrid('student-grid', students);
+                    renderStats();
+                    showToast('Student deleted', 'error');
+                }
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editId').value;
+            const name = document.getElementById('inpName').value;
+            const id = document.getElementById('inpId').value;
+            const dept = document.getElementById('inpDept').value;
+            const gpa = parseFloat(document.getElementById('inpGpa').value);
+
+            if (editId) {
+                const idx = students.findIndex(s => s.id === editId);
+                if (idx !== -1) Object.assign(students[idx], { name, id, dept, gpa });
+                showToast('Student updated successfully');
+            } else {
+                students.push({ id, name, dept, gpa, attendancePct: 100, history: {} });
+                showToast('New student added');
+            }
+            saveData();
+            closeModal();
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ?
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>' :
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+            toast.innerHTML = `${icon} <span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        // --- Phase 2: Dashboard Enhancements ---
+
+        // 1. Activity Feed
+        function renderActivityFeed() {
+            const container = document.getElementById('activity-list');
+            if (!container) return;
+
+            const activities = getRecentActivities();
+
+            if (activities.length === 0) {
+                container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 1rem;">No recent activity</div>';
+                return;
+            }
+
+            container.innerHTML = activities.map(activity => `
+                <div class="activity-item">
+                    <div class="activity-icon" style="background: ${activity.color};">
+                        ${activity.icon}
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; margin-bottom: 0.25rem;">${activity.title}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">${activity.description}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-light); margin-top: 0.25rem;">${activity.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getRecentActivities() {
+            // In a real app, this would come from a backend log. 
+            // Here we construct it from the actionStack + mock data.
+            const history = actionStack.map(action => {
+                let icon, color, title, desc;
+
+                if (action.type === 'attendance') {
+                    icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                    color = 'rgba(16, 185, 129, 0.2)';
+                    title = action.status === 1 ? 'Marked Present' : 'Marked Absent';
+                    desc = `${action.studentIds.length} students marked`;
+                } else if (action.type === 'delete') {
+                    icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+                    color = 'rgba(239, 68, 68, 0.2)';
+                    title = 'Student Deleted';
+                    desc = 'Student record removed';
+                } else {
+                    icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+                    color = 'rgba(99, 102, 241, 0.2)';
+                    title = 'System Action';
+                    desc = 'Update performed';
+                }
+
+                return {
+                    title,
+                    description: desc,
+                    time: 'Just now',
+                    icon,
+                    color
+                };
+            }).reverse().slice(0, 5); // Latest 5
+
+            // Add some mock initial data if empty
+            if (history.length === 0) {
+                return [
+                    {
+                        title: 'System Initialized',
+                        description: 'Dashboard loaded successfully',
+                        time: '1 minute ago',
+                        icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+                        color: 'rgba(99, 102, 241, 0.2)'
+                    }
+                ];
+            }
+            return history;
+        }
+
+        // 2. Clickable Stats
+        function initStatCards() {
+            // Attached via onclick in HTML or can be attached here
+            // Current HTML uses onclick="this.classList.toggle('flipped')"
+            // We can extend this to show details on back of card or different interaction
+        }
+
+        // 3. Dashboard Filters
+        function filterDashboard() {
+            // For now, re-render stats. In a full implementation, pass filters to calculation logic.
+            // Placeholder for visual change
+            renderStats();
+            showToast('Filters applied to Dashboard', 'info');
+        }
+
+        function updateDashboardRange() {
+            const range = document.getElementById('timeRange').value;
+            showToast(`Time range updated to: ${range}`, 'info');
+            // Logic to recalculate 'workingDays' based on range would go here
+            renderStats();
+        }
+
+        function resetFilters() {
+            const deptSelect = document.querySelector('.dashboard-filters select');
+            if (deptSelect) deptSelect.value = 'all';
+            const timeSelect = document.getElementById('timeRange');
+            if (timeSelect) timeSelect.value = 'today';
+
+            showToast('Filters reset', 'info');
+            renderStats();
+        }
+
+        // --- Init Function Update ---
+        // We'll call renderActivityFeed in document load.
+        const originalInit = window.onload; // Or add to existing listener
+        // But better to add to the DOMContentLoaded listener existing in code
+    </script>
+</body>
+
+</html>
